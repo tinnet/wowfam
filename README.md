@@ -238,8 +238,11 @@ forever: wowf 1.60.1.70938 (interface 16001), ~/Games/…/_forever_/Interface/Ad
 ```
 
 When a release has a zip for your game and another for every game (QuestieDB's `-Forever` and
-`-all`), it takes the one for your game. `add` therefore writes no `asset` for such addons. For a game whose AddOns folder is outside a WoW
-install (an `addons_dir`, or `--addons-dir`), give them a `flavor`.
+`-all`), it takes the one for your game. `add` therefore writes no `asset` for such addons.
+
+For a game whose AddOns folder is outside a WoW install (an `addons_dir`, or `--addons-dir`), give
+them a `flavor`. Without one, `add` picks the zip for every game if the release has one, and
+otherwise asks.
 
 After a game patch, an addon that hasn't put out a release for it yet gets the zip for the
 closest earlier version of the same expansion. An addon whose newest release no longer supports

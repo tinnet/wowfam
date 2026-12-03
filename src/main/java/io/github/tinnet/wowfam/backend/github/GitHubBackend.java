@@ -31,6 +31,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.function.LongConsumer;
 import java.util.function.ToIntFunction;
 import java.util.regex.Pattern;
@@ -305,8 +306,7 @@ public final class GitHubBackend implements Backend {
         .anyMatch(stem -> !stem.isEmpty() && repoName.contains(stem));
   }
 
-  private static String assetPattern(
-      AddonSpec spec, GitHubApi.GitHubRelease release, String prefix) {
+  private String assetPattern(AddonSpec spec, GitHubApi.GitHubRelease release, String prefix) {
     var repo = spec.source().reference();
     var zips = release.assets().stream().map(GitHubApi.GitHubAsset::name).filter(n -> isZip(n));
     var version = release.tag().substring(prefix.length());
@@ -320,6 +320,11 @@ public final class GitHubBackend implements Backend {
         patterns.size() == 1
             ? patterns
             : patterns.stream().filter(p -> normalized(stem(p)).equals(repoName)).toList();
+    if (chosen.size() != 1) {
+      // No game to pick a zip for: the one release.json lists for every game, if it has one.
+      chosen =
+          everyGameZip(spec, release).map(n -> List.of(withoutVersion(n, version))).orElse(chosen);
+    }
     if (chosen.size() == 1) {
       var glob = Glob.of(chosen.getFirst());
       if (release.assets().stream().filter(a -> glob.matches(a.name())).count() == 1) {
@@ -340,6 +345,42 @@ public final class GitHubBackend implements Backend {
             + patterns.getFirst()
             + "'"
             + (manifest ? ", or flavor to the game version (it has a " + RELEASE_JSON + ")" : ""));
+  }
+
+  /**
+   * The zip {@code release}'s {@code release.json} lists for every game it lists any zip for, if
+   * there are several games and exactly one such zip is attached: QuestieDB's {@code -all.zip}.
+   */
+  private Optional<String> everyGameZip(AddonSpec spec, GitHubApi.GitHubRelease release) {
+    var manifestAsset = manifestOf(release);
+    if (manifestAsset.isEmpty()) {
+      return Optional.empty();
+    }
+    JsonNode manifest;
+    try {
+      manifest = JSON.readTree(manifestText(asset(manifestAsset.orElseThrow())));
+    } catch (JacksonException e) {
+      return Optional.empty();
+    }
+    boolean nolib = spec.option("nolib").filter(Boolean::parseBoolean).isPresent();
+    var games = new HashSet<String>();
+    var zips = new LinkedHashMap<String, Set<String>>();
+    for (var entry : manifest.path("releases")) {
+      if (entry.path("nolib").asBoolean(false) == nolib) {
+        var flavors = flavors(entry.path("metadata"));
+        games.addAll(flavors);
+        zips.put(entry.path("filename").asString(""), flavors);
+      }
+    }
+    var attached = release.assets().stream().map(GitHubApi.GitHubAsset::name).toList();
+    var everyGame =
+        zips.entrySet().stream()
+            .filter(e -> e.getValue().equals(games) && attached.contains(e.getKey()))
+            .map(Map.Entry::getKey)
+            .toList();
+    return games.size() > 1 && everyGame.size() == 1
+        ? Optional.of(everyGame.getFirst())
+        : Optional.empty();
   }
 
   /** {@code name} with the version from the tag replaced by {@code *}, with or without its v. */
@@ -433,7 +474,7 @@ public final class GitHubBackend implements Backend {
       }
       if (rank == best && rank != Target.NO_MATCH) {
         names.add(filename);
-        breadth.put(filename, flavorCount(entry.path("metadata")));
+        breadth.put(filename, flavors(entry.path("metadata")).size());
       }
     }
     var fitting = attached.stream().filter(a -> names.contains(a.name())).toList();
@@ -465,13 +506,13 @@ public final class GitHubBackend implements Backend {
         .map(a -> new Release(release.version(), release.tag(), asset(a)));
   }
 
-  /** How many games a {@code release.json} entry's zip is built for: its distinct flavors. */
-  private static int flavorCount(JsonNode metadata) {
+  /** The games a {@code release.json} entry's zip is built for: its distinct flavors. */
+  private static Set<String> flavors(JsonNode metadata) {
     var flavors = new HashSet<String>();
     for (var m : metadata) {
       flavors.add(canonicalFlavor(m.path("flavor").asString("")));
     }
-    return flavors.size();
+    return flavors;
   }
 
   /**

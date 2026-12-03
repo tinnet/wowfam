@@ -538,6 +538,41 @@ final class GitHubBackendTest {
   }
 
   @Test
+  void withoutAGameTakesTheZipForEveryGame() {
+    github.release(
+        REPO,
+        "v2.0.0",
+        zip("Addon-2.0.0-all.zip"),
+        zip("Addon-2.0.0-Forever.zip"),
+        zip("Addon-2.0.0-Vanilla.zip"),
+        releaseJson(
+            Map.of(
+                "Addon-2.0.0-all.zip", List.of("classic", "forever"),
+                "Addon-2.0.0-Forever.zip", List.of("forever"),
+                "Addon-2.0.0-Vanilla.zip", List.of("classic"))));
+
+    assertThat(discover(REPO, Map.of())).containsEntry("asset", "Addon-*-all.zip");
+    assertThat(discover(REPO, Map.of("flavor", "forever"))).doesNotContainKey("asset");
+  }
+
+  @Test
+  void withoutAGameStillAsksWhenNoZipIsForEveryGame() {
+    github.release(
+        REPO,
+        "v2.0.0",
+        zip("Addon-2.0.0-Forever.zip"),
+        zip("Addon-2.0.0-Vanilla.zip"),
+        releaseJson(
+            Map.of(
+                "Addon-2.0.0-Forever.zip", List.of("forever"),
+                "Addon-2.0.0-Vanilla.zip", List.of("classic"))));
+
+    assertThatThrownBy(() -> discover(REPO, Map.of()))
+        .isInstanceOf(BackendException.class)
+        .hasMessageContaining("has several zips");
+  }
+
+  @Test
   void asksWhenItCannotTellWhichZipOrPrefixIsTheAddon() {
     github.release(
         REPO,
