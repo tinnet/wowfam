@@ -39,10 +39,14 @@ ones; for any other addon give `owner/repo` or its GitHub URL.
 | `polestar`               | `github:fitzforge/polestar`            | `asset = "Polestar-*.zip"`                                                |
 | `polestar-recorder`      | `github:fitzforge/polestar`            | `asset = "Polestar_Recorder-*.zip"`                                       |
 | `questie`                | `github:Questie/Questie`               | `tag_prefix = "bundle/"`                                                  |
+| `questie-db`             | `github:Questie/QuestieDB`             |                                                                           |
 | `spoken`                 | `github:rusty-key/spoken-wow`          | `tag_prefix = "spoken/"`, `asset = "Spoken-*.zip"`                        |
 | `spoken-bosses-audio`    | `github:rusty-key/spoken-wow`          | `tag_prefix = "bosses-audio/"`, `asset = "SpokenBossesAudio-*.zip"`       |
 | `spoken-readables-audio` | `github:rusty-key/spoken-wow`          | `tag_prefix = "readables-audio/"`, `asset = "SpokenReadablesAudio-*.zip"` |
 | `whatstraining`          | `github:fusionpit/WhatsTraining`       |                                                                           |
+
+`questie` installs Questie together with QuestieDB; `questie-db` is QuestieDB alone. Both install
+the `QuestieDB` folder, so a game has one or the other.
 
 ## Adding one to the list
 

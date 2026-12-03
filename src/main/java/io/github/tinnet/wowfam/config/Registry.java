@@ -61,6 +61,7 @@ public final class Registry {
               "github:fitzforge/polestar",
               Map.of("asset", "Polestar_Recorder-*.zip")),
           entry("questie", "github:Questie/Questie", Map.of("tag_prefix", "bundle/")),
+          entry("questie-db", "github:Questie/QuestieDB", Map.of()),
           entry(
               "spoken",
               "github:rusty-key/spoken-wow",
