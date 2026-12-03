@@ -316,6 +316,33 @@ final class GitHubBackendTest {
   }
 
   @Test
+  void prefersTheZipForTheGameOverOneForEveryGame() {
+    // How QuestieDB looks: a zip per game, and an -all zip that lists every game.
+    github.release(
+        REPO,
+        "v2.0.0",
+        zip("Addon-2.0.0-all.zip"),
+        zip("Addon-2.0.0-Forever.zip"),
+        zip("Addon-2.0.0-Vanilla.zip"),
+        releaseJson(
+            Map.of(
+                "Addon-2.0.0-all.zip", List.of("classic", "bcc", "mists", "forever"),
+                "Addon-2.0.0-Forever.zip", List.of("forever"),
+                "Addon-2.0.0-Vanilla.zip", List.of("classic"))));
+
+    assertThat(newest(Map.of("interface", "16001")))
+        .hasValueSatisfying(r -> assertThat(r.asset().name()).isEqualTo("Addon-2.0.0-Forever.zip"));
+    assertThat(newest(Map.of("flavor", "classic")))
+        .hasValueSatisfying(r -> assertThat(r.asset().name()).isEqualTo("Addon-2.0.0-Vanilla.zip"));
+    // A game only the -all zip is for still gets it.
+    assertThat(newest(Map.of("flavor", "mists")))
+        .hasValueSatisfying(r -> assertThat(r.asset().name()).isEqualTo("Addon-2.0.0-all.zip"));
+    // And asset can still ask for it.
+    assertThat(newest(Map.of("flavor", "forever", "asset", "*-all.zip")))
+        .hasValueSatisfying(r -> assertThat(r.asset().name()).isEqualTo("Addon-2.0.0-all.zip"));
+  }
+
+  @Test
   void rejectsAReleaseJsonThatIsNotJson() {
     github.release(
         REPO,

@@ -23,6 +23,7 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -412,7 +413,9 @@ public final class GitHubBackend implements Backend {
           e);
     }
     // Each entry is ranked by how well it fits the game; only the best fitting ones are kept.
+    // Among those, a zip built for fewer games wins: QuestieDB's -Forever.zip over its -all.zip.
     var names = new LinkedHashSet<String>();
+    var breadth = new HashMap<String, Integer>();
     int best = Target.NO_MATCH;
     for (var entry : manifest.path("releases")) {
       var filename = entry.path("filename").asString("");
@@ -430,9 +433,19 @@ public final class GitHubBackend implements Backend {
       }
       if (rank == best && rank != Target.NO_MATCH) {
         names.add(filename);
+        breadth.put(filename, flavorCount(entry.path("metadata")));
       }
     }
-    var matching = attached.stream().filter(a -> names.contains(a.name())).toList();
+    var fitting = attached.stream().filter(a -> names.contains(a.name())).toList();
+    int narrowest =
+        fitting.stream()
+            .mapToInt(a -> breadth.getOrDefault(a.name(), Integer.MAX_VALUE))
+            .min()
+            .orElse(Integer.MAX_VALUE);
+    var matching =
+        fitting.stream()
+            .filter(a -> breadth.getOrDefault(a.name(), Integer.MAX_VALUE) == narrowest)
+            .toList();
     if (matching.size() > 1) {
       throw new BackendException(
           "addons."
@@ -450,6 +463,15 @@ public final class GitHubBackend implements Backend {
     return matching.stream()
         .findFirst()
         .map(a -> new Release(release.version(), release.tag(), asset(a)));
+  }
+
+  /** How many games a {@code release.json} entry's zip is built for: its distinct flavors. */
+  private static int flavorCount(JsonNode metadata) {
+    var flavors = new HashSet<String>();
+    for (var m : metadata) {
+      flavors.add(canonicalFlavor(m.path("flavor").asString("")));
+    }
+    return flavors.size();
   }
 
   /**
