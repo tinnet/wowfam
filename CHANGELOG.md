@@ -2,6 +2,17 @@
 
 What changed in each wowfam release. Versions are dates (CalVer).
 
+## 2026.12.04
+
+### Features
+
+- **registry**: Add questie-db for QuestieDB on its own ([790da8f](https://github.com/tinnet/wowfam/commit/790da8f1f8c58354cb1515a5e06aec38a026eae7))
+
+### Fixes
+
+- **github**: Pick the zip for your game over one for every game ([3eb9329](https://github.com/tinnet/wowfam/commit/3eb932955660798d9fae59297665c2b6d0d49d59))
+- **github**: Add an addon for an unknown game from its zip for every game ([11202d7](https://github.com/tinnet/wowfam/commit/11202d7cfc4544026d5a56d2538fef247c6ffcad))
+
 ## 2026.11.23.1
 
 ### Features
